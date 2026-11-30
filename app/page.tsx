@@ -3,54 +3,17 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, MoveRight } from "lucide-react";
 import { events } from "@/lib/vihara-data";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { HeroCarousel } from "@/components/hero-carousel";
 
 export default function Home() {
-  const featured = events[0];
+  const heroSlides = events.slice(0, 4);
+
   return (
     <main id="beranda">
       <SiteHeader />
-      <section className="hero wrap" aria-label="Acara utama">
-        <Image
-          src={featured.image}
-          alt="Suasana pagi yang tenang di lingkungan stdi"
-          fill
-          priority
-          sizes="(max-width: 800px) 100vw, 1200px"
-          className="hero-image"
-        />
-        <div className="hero-shade" />
-        <div className="hero-content">
-          <span className="eyebrow light">
-            <i /> ACARA UTAMA · {featured.dateLabel.toUpperCase()}
-          </span>
-          <p className="hero-kicker">
-            Momen berbagi, tumbuh, dan berlatih bersama
-          </p>
-          <h1>
-            {featured.title === "Perayaan Kathina 2026" ? (
-              <>
-                Merayakan Kathina,
-                <br />
-                menumbuhkan kebaikan.
-              </>
-            ) : (
-              featured.title
-            )}
-          </h1>
-          <p className="hero-description">{featured.excerpt}</p>
-          <Link href={`/agenda/${featured.slug}`} className="button-light">
-            Lihat detail acara <ArrowRight size={16} />
-          </Link>
-        </div>
-        <div className="hero-index">
-          <span>01</span>
-          <span className="index-line" />
-          <span>04</span>
-        </div>
-        <span className="hero-caption">
-          MENGHADIRKAN KEDAMAIAN DALAM KEHIDUPAN SEHARI-HARI
-        </span>
-      </section>
+
+      <HeroCarousel slides={heroSlides} />
+
       <section className="intro wrap">
         <div className="section-index">
           01 <span>/</span> TENTANG KAMI

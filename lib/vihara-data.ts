@@ -133,7 +133,7 @@ export const events = [
     excerpt: 'Lorem ipsum',
     body: 'This is body example text',
   },
-]
+];
 
 export const sangha = [
   {
