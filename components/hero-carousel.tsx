@@ -26,60 +26,143 @@ export function HeroCarousel({
   slides,
   intervalMs = 3000,
 }: HeroCarouselProps) {
+  const total = slides?.length ?? 0;
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const isProgrammaticScroll = useRef(false);
+  const isAdjustingScroll = useRef(false);
+  const scrollEndTimer = useRef<number | null>(null);
 
-  const total = slides?.length ?? 0;
+  // Triple the slides so users can scroll left or right seamlessly
+  const extendedSlides =
+    total > 1 ? [...slides, ...slides, ...slides] : slides ?? [];
 
-  const scrollToSlide = (index: number, behavior: ScrollBehavior = "smooth") => {
+  // Position track on the middle copy on mount
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || total <= 1) return;
+
+    isAdjustingScroll.current = true;
+    track.scrollTo({
+      left: total * track.clientWidth,
+      behavior: "auto",
+    });
+
+    const release = window.setTimeout(() => {
+      isAdjustingScroll.current = false;
+    }, 50);
+
+    return () => window.clearTimeout(release);
+  }, [total]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollEndTimer.current) {
+        window.clearTimeout(scrollEndTimer.current);
+      }
+    };
+  }, []);
+
+  const scrollToLogicalSlide = (
+    targetLogicalIndex: number,
+    behavior: ScrollBehavior = "smooth"
+  ) => {
     if (total <= 0) return;
-    const normalized = ((index % total) + total) % total;
+    const normalized = ((targetLogicalIndex % total) + total) % total;
     setActiveIndex(normalized);
 
     const track = trackRef.current;
-    if (track) {
-      isProgrammaticScroll.current = true;
-      track.scrollTo({
-        left: normalized * track.clientWidth,
-        behavior,
-      });
-      window.setTimeout(() => {
-        isProgrammaticScroll.current = false;
-      }, 450);
+    if (!track) return;
+
+    const slideWidth = track.clientWidth;
+    if (slideWidth === 0) return;
+
+    if (total <= 1) {
+      track.scrollTo({ left: 0, behavior });
+      return;
     }
+
+    // Pick the nearest occurrence of normalized across the 3 copies
+    const currentPos = track.scrollLeft / slideWidth;
+    const candidates = [
+      normalized,
+      normalized + total,
+      normalized + total * 2,
+    ];
+    let bestPos = candidates[1];
+    let bestDist = Math.abs(candidates[1] - currentPos);
+
+    for (const c of candidates) {
+      const dist = Math.abs(c - currentPos);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestPos = c;
+      }
+    }
+
+    isAdjustingScroll.current = true;
+    track.scrollTo({
+      left: bestPos * slideWidth,
+      behavior,
+    });
+
+    if (scrollEndTimer.current) window.clearTimeout(scrollEndTimer.current);
+    scrollEndTimer.current = window.setTimeout(() => {
+      isAdjustingScroll.current = false;
+    }, 450);
   };
 
   useEffect(() => {
     if (total <= 1 || isPaused) return;
 
     const timer = window.setInterval(() => {
-      const nextIndex = (activeIndex + 1) % total;
-      scrollToSlide(nextIndex, "smooth");
+      scrollToLogicalSlide(activeIndex + 1, "smooth");
     }, intervalMs);
 
     return () => window.clearInterval(timer);
   }, [total, intervalMs, isPaused, activeIndex]);
 
   const handleTrackScroll = () => {
-    if (isProgrammaticScroll.current) return;
+    if (isAdjustingScroll.current || total <= 1) return;
     const track = trackRef.current;
-    if (!track || track.clientWidth === 0 || total <= 1) return;
+    if (!track || track.clientWidth === 0) return;
 
-    const nearestIndex = Math.round(track.scrollLeft / track.clientWidth);
-    const clamped = Math.max(0, Math.min(total - 1, nearestIndex));
-    if (clamped !== activeIndex) {
-      setActiveIndex(clamped);
+    const slideWidth = track.clientWidth;
+    const rawIndex = Math.round(track.scrollLeft / slideWidth);
+    const logicalIndex = ((rawIndex % total) + total) % total;
+
+    if (logicalIndex !== activeIndex) {
+      setActiveIndex(logicalIndex);
     }
+
+    // Once user scrolling settles near the outer edges, silently recenter to the middle copy
+    if (scrollEndTimer.current) {
+      window.clearTimeout(scrollEndTimer.current);
+    }
+
+    scrollEndTimer.current = window.setTimeout(() => {
+      if (!trackRef.current) return;
+      const currentRaw = Math.round(trackRef.current.scrollLeft / slideWidth);
+      if (currentRaw < total || currentRaw >= total * 2) {
+        const recenteredIndex = total + (((currentRaw % total) + total) % total);
+        isAdjustingScroll.current = true;
+        trackRef.current.scrollTo({
+          left: recenteredIndex * slideWidth,
+          behavior: "auto",
+        });
+        window.setTimeout(() => {
+          isAdjustingScroll.current = false;
+        }, 50);
+      }
+    }, 120);
   };
 
   if (!slides || total === 0) return null;
 
   const current = slides[activeIndex];
-  const handlePrev = () => scrollToSlide(activeIndex - 1);
-  const handleNext = () => scrollToSlide(activeIndex + 1);
+  const handlePrev = () => scrollToLogicalSlide(activeIndex - 1, "smooth");
+  const handleNext = () => scrollToLogicalSlide(activeIndex + 1, "smooth");
 
   return (
     <section
@@ -92,7 +175,6 @@ export function HeroCarousel({
       onBlur={() => setIsPaused(false)}
       style={{ position: "relative", overflow: "hidden" }}
     >
-      {/* Horizontally Scrollable Slide Track */}
       <div
         ref={trackRef}
         onScroll={handleTrackScroll}
@@ -109,9 +191,9 @@ export function HeroCarousel({
           msOverflowStyle: "none",
         }}
       >
-        {slides.map((slide, idx) => (
+        {extendedSlides.map((slide, idx) => (
           <div
-            key={slide.slug}
+            key={`${slide.slug}-${idx}`}
             style={{
               position: "relative",
               flex: "0 0 100%",
@@ -125,7 +207,7 @@ export function HeroCarousel({
               src={slide.image}
               alt={slide.title || "Suasana acara di lingkungan STDI"}
               fill
-              priority={idx === 0}
+              priority={idx === total}
               sizes="(max-width: 800px) 100vw, 1200px"
               className="hero-image"
             />
@@ -218,7 +300,6 @@ export function HeroCarousel({
           </div>
         </div>
 
-        {/* Dot Indicators */}
         <div
           role="tablist"
           aria-label="Pilih slide acara utama"
@@ -239,7 +320,7 @@ export function HeroCarousel({
                 role="tab"
                 aria-selected={isSelected}
                 aria-label={`Slide ${idx + 1}: ${slide.title}`}
-                onClick={() => scrollToSlide(idx)}
+                onClick={() => scrollToLogicalSlide(idx, "smooth")}
                 style={{
                   width: isSelected ? "1.75rem" : "0.6rem",
                   height: "0.6rem",
