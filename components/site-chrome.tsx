@@ -9,6 +9,7 @@ const navItems = [
   ['Agenda', '/agenda'],
   ['Reels', '/reels'],
   ['Sangha', '/sangha'],
+  ['Vihara', '/vihara'],
   ['Kontak', '/#kontak'],
 ]
 
