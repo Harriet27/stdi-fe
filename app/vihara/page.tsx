@@ -16,6 +16,8 @@ import {
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { viharaList } from "@/lib/vihara-data";
 
+const ITEMS_PER_PAGE = 12;
+
 interface DropdownOption {
   value: string;
   label: string;
@@ -317,10 +319,21 @@ function buildWhatsAppHref(rawWa: string | null): string | null {
   return `https://wa.me/62${normalized}`;
 }
 
+function capitalizeWords(str: string) {
+  return str
+    .toLowerCase()
+    .split(" ")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 export default function ViharaPage() {
   const [selectedKota, setSelectedKota] = useState<string>("Semua");
   const [selectedKepala, setSelectedKepala] = useState<string>("Semua");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  const directoryTopRef = useRef<HTMLElement | null>(null);
 
   const kotaOptions = useMemo<DropdownOption[]>(() => {
     const counts = new Map<string, number>();
@@ -385,6 +398,37 @@ export default function ViharaPage() {
     });
   }, [selectedKota, selectedKepala, searchQuery]);
 
+  const totalFiltered = filteredVihara.length;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
+  const paginatedVihara = useMemo(
+    () => filteredVihara.slice(startIndex, startIndex + ITEMS_PER_PAGE),
+    [filteredVihara, startIndex]
+  );
+
+  const handleKotaChange = (nextKota: string) => {
+    setSelectedKota(nextKota);
+    setCurrentPage(1);
+  };
+
+  const handleKepalaChange = (nextKepala: string) => {
+    setSelectedKepala(nextKepala);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (nextQuery: string) => {
+    setSearchQuery(nextQuery);
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (page: number) => {
+    if (page < 1 || page > totalPages) return;
+    setCurrentPage(page);
+    directoryTopRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
   const hasActiveFilters =
     selectedKota !== "Semua" ||
     selectedKepala !== "Semua" ||
@@ -394,6 +438,7 @@ export default function ViharaPage() {
     setSelectedKota("Semua");
     setSelectedKepala("Semua");
     setSearchQuery("");
+    setCurrentPage(1);
   };
 
   return (
@@ -526,7 +571,10 @@ export default function ViharaPage() {
                 marginTop: "0.25rem",
               }}
             >
-              {kepalaOptions.filter((o) => o.value !== "Tanpa Kepala Vihara").length}
+              {
+                kepalaOptions.filter((o) => o.value !== "Tanpa Kepala Vihara")
+                  .length
+              }
             </div>
           </div>
         </div>
@@ -534,6 +582,7 @@ export default function ViharaPage() {
 
       {/* Filter & Directory Section */}
       <section
+        ref={directoryTopRef}
         className="wrap"
         style={{ paddingTop: "1.5rem", paddingBottom: "4.5rem" }}
       >
@@ -566,7 +615,7 @@ export default function ViharaPage() {
               totalCount={viharaList.length}
               options={kotaOptions}
               value={selectedKota}
-              onChange={setSelectedKota}
+              onChange={handleKotaChange}
             />
 
             <SearchableDropdown
@@ -576,7 +625,7 @@ export default function ViharaPage() {
               totalCount={viharaList.length}
               options={kepalaOptions}
               value={selectedKepala}
-              onChange={setSelectedKepala}
+              onChange={handleKepalaChange}
             />
           </div>
 
@@ -612,7 +661,7 @@ export default function ViharaPage() {
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder="Cari nama vihara, alamat, SMB, atau pengurus..."
                 aria-label="Cari vihara"
                 style={{
@@ -645,9 +694,17 @@ export default function ViharaPage() {
               >
                 Menampilkan{" "}
                 <strong style={{ color: "#043b3b" }}>
-                  {filteredVihara.length}
+                  {totalFiltered === 0
+                    ? 0
+                    : `${startIndex + 1}–${Math.min(
+                        startIndex + ITEMS_PER_PAGE,
+                        totalFiltered
+                      )}`}
                 </strong>{" "}
-                dari {viharaList.length} vihara
+                dari{" "}
+                <strong style={{ color: "#043b3b" }}>{totalFiltered}</strong>{" "}
+                vihara
+                {totalPages > 1 && ` · Hal. ${safePage}/${totalPages}`}
               </span>
 
               {hasActiveFilters && (
@@ -677,7 +734,7 @@ export default function ViharaPage() {
         </div>
 
         {/* Cards Grid */}
-        {filteredVihara.length === 0 ? (
+        {paginatedVihara.length === 0 ? (
           <div
             style={{
               padding: "3.5rem 1.5rem",
@@ -724,231 +781,317 @@ export default function ViharaPage() {
             </button>
           </div>
         ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-              gap: "1.35rem",
-            }}
-          >
-            {filteredVihara.map((vihara, index) => {
-              const waHref = buildWhatsAppHref(vihara.noWa);
+          <>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+                gap: "1.35rem",
+              }}
+            >
+              {paginatedVihara.map((vihara, index) => {
+                const waHref = buildWhatsAppHref(vihara.noWa);
+                const overallNumber = startIndex + index + 1;
 
-              return (
-                <article
-                  key={vihara.id}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                    gap: "1rem",
-                    padding: "1.45rem",
-                    borderRadius: "18px",
-                    border: "1px solid rgba(15, 23, 42, 0.08)",
-                    background: "#ffffff",
-                    boxShadow: "0 6px 20px rgba(15, 23, 42, 0.035)",
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "0.5rem",
-                        marginBottom: "0.75rem",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: "0.75rem",
-                          fontWeight: 700,
-                          letterSpacing: "0.08em",
-                          color: "#64748b",
-                        }}
-                      >
-                        #{String(index + 1).padStart(2, "0")} · NO. {vihara.no}
-                      </span>
-
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "0.3rem",
-                          padding: "0.25rem 0.7rem",
-                          borderRadius: "9999px",
-                          fontSize: "0.75rem",
-                          fontWeight: 700,
-                          backgroundColor: "#e6f2f1",
-                          color: "#043b3b",
-                        }}
-                      >
-                        <MapPin size={12} />
-                        {vihara.kota}
-                      </span>
-                    </div>
-
-                    <h2
-                      style={{
-                        margin: "0 0 0.5rem",
-                        fontSize: "1.2rem",
-                        lineHeight: 1.3,
-                        color: "#0f172a",
-                      }}
-                    >
-                      {vihara.namaVihara}
-                    </h2>
-
-                    {vihara.smb && (
+                return (
+                  <article
+                    key={vihara.id}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      gap: "1rem",
+                      padding: "1.45rem",
+                      borderRadius: "18px",
+                      border: "1px solid rgba(15, 23, 42, 0.08)",
+                      background: "#ffffff",
+                      boxShadow: "0 6px 20px rgba(15, 23, 42, 0.035)",
+                    }}
+                  >
+                    <div>
                       <div
                         style={{
-                          display: "inline-flex",
+                          display: "flex",
                           alignItems: "center",
-                          gap: "0.35rem",
-                          padding: "0.25rem 0.65rem",
-                          borderRadius: "8px",
-                          fontSize: "0.74rem",
-                          fontWeight: 600,
-                          backgroundColor: "#fef9ec",
-                          color: "#92400e",
-                          border: "1px solid #fde68a",
+                          justifyContent: "space-between",
+                          gap: "0.5rem",
                           marginBottom: "0.75rem",
                         }}
                       >
-                        <Sparkles size={12} />
-                        <span>{vihara.smb}</span>
+                        <span
+                          style={{
+                            fontSize: "0.75rem",
+                            fontWeight: 700,
+                            letterSpacing: "0.08em",
+                            color: "#64748b",
+                          }}
+                        >
+                          #{String(overallNumber).padStart(2, "0")} · NO.{" "}
+                          {vihara.no}
+                        </span>
+
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "0.3rem",
+                            padding: "0.25rem 0.7rem",
+                            borderRadius: "9999px",
+                            fontSize: "0.75rem",
+                            fontWeight: 700,
+                            backgroundColor: "#e6f2f1",
+                            color: "#043b3b",
+                          }}
+                        >
+                          <MapPin size={12} />
+                          {vihara.kota}
+                        </span>
                       </div>
-                    )}
 
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: "0.88rem",
-                        lineHeight: 1.55,
-                        color: "#475569",
-                      }}
-                    >
-                      {vihara.alamat}
-                    </p>
-                  </div>
+                      <h2
+                        style={{
+                          margin: "0 0 0.5rem",
+                          fontSize: "1.2rem",
+                          lineHeight: 1.3,
+                          color: "#0f172a",
+                        }}
+                      >
+                        {capitalizeWords(vihara.namaVihara)}
+                      </h2>
 
-                  <div
-                    style={{
-                      paddingTop: "0.95rem",
-                      borderTop: "1px solid rgba(15, 23, 42, 0.07)",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.55rem",
-                      fontSize: "0.84rem",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        justifyContent: "space-between",
-                        gap: "0.75rem",
-                      }}
-                    >
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "0.35rem",
-                          color: "#64748b",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <UserCheck size={14} />
-                        <span>Kepala Vihara</span>
-                      </span>
-                      <strong
-                        style={{
-                          color: vihara.kepalaVihara ? "#0f172a" : "#94a3b8",
-                          fontWeight: vihara.kepalaVihara ? 600 : 400,
-                          textAlign: "right",
-                        }}
-                      >
-                        {vihara.kepalaVihara ?? "—"}
-                      </strong>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        justifyContent: "space-between",
-                        gap: "0.75rem",
-                      }}
-                    >
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "0.35rem",
-                          color: "#64748b",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <Users size={14} />
-                        <span>Pengurus</span>
-                      </span>
-                      <span
-                        style={{
-                          color: vihara.pengurus ? "#334155" : "#94a3b8",
-                          textAlign: "right",
-                        }}
-                      >
-                        {vihara.pengurus ?? "—"}
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "0.75rem",
-                      }}
-                    >
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "0.35rem",
-                          color: "#64748b",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <MessageCircle size={14} />
-                        <span>No. WA</span>
-                      </span>
-                      {vihara.noWa ? (
-                        waHref ? (
-                          <a
-                            href={waHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              color: "#043b3b",
-                              fontWeight: 600,
-                              textDecoration: "underline",
-                            }}
-                          >
-                            0{vihara.noWa}
-                          </a>
-                        ) : (
-                          <span style={{ color: "#334155" }}>0{vihara.noWa}</span>
-                        )
-                      ) : (
-                        <span style={{ color: "#94a3b8" }}>—</span>
+                      {vihara.smb && (
+                        <div
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "0.35rem",
+                            padding: "0.25rem 0.65rem",
+                            borderRadius: "8px",
+                            fontSize: "0.74rem",
+                            fontWeight: 600,
+                            backgroundColor: "#fef9ec",
+                            color: "#92400e",
+                            border: "1px solid #fde68a",
+                            marginBottom: "0.75rem",
+                          }}
+                        >
+                          <Sparkles size={12} />
+                          <span>{vihara.smb}</span>
+                        </div>
                       )}
+
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: "0.88rem",
+                          lineHeight: 1.55,
+                          color: "#475569",
+                        }}
+                      >
+                        {vihara.alamat}
+                      </p>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+
+                    <div
+                      style={{
+                        paddingTop: "0.95rem",
+                        borderTop: "1px solid rgba(15, 23, 42, 0.07)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "0.55rem",
+                        fontSize: "0.84rem",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "flex-start",
+                          justifyContent: "space-between",
+                          gap: "0.75rem",
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "0.35rem",
+                            color: "#64748b",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <UserCheck size={14} />
+                          <span>Kepala Vihara</span>
+                        </span>
+                        <strong
+                          style={{
+                            color: vihara.kepalaVihara ? "#0f172a" : "#94a3b8",
+                            fontWeight: vihara.kepalaVihara ? 600 : 400,
+                            textAlign: "right",
+                          }}
+                        >
+                          {vihara.kepalaVihara ?? "—"}
+                        </strong>
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "flex-start",
+                          justifyContent: "space-between",
+                          gap: "0.75rem",
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "0.35rem",
+                            color: "#64748b",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Users size={14} />
+                          <span>Pengurus</span>
+                        </span>
+                        <span
+                          style={{
+                            color: vihara.pengurus ? "#334155" : "#94a3b8",
+                            textAlign: "right",
+                          }}
+                        >
+                          {vihara.pengurus ?? "—"}
+                        </span>
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "0.75rem",
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "0.35rem",
+                            color: "#64748b",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <MessageCircle size={14} />
+                          <span>No. WA</span>
+                        </span>
+                        {vihara.noWa ? (
+                          waHref ? (
+                            <a
+                              href={waHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                color: "#043b3b",
+                                fontWeight: 600,
+                                textDecoration: "underline",
+                              }}
+                            >
+                              0{vihara.noWa}
+                            </a>
+                          ) : (
+                            <span style={{ color: "#334155" }}>0{vihara.noWa}</span>
+                          )
+                        ) : (
+                          <span style={{ color: "#94a3b8" }}>—</span>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {totalPages > 1 && (
+              <nav
+                aria-label="Navigasi halaman Vihara"
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  gap: "0.45rem",
+                  marginTop: "2.75rem",
+                  flexWrap: "wrap",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(safePage - 1)}
+                  disabled={safePage === 1}
+                  style={{
+                    padding: "0.55rem 1rem",
+                    borderRadius: "9999px",
+                    border: "1px solid #cbd5e1",
+                    backgroundColor: "#ffffff",
+                    color: "#0f172a",
+                    fontSize: "0.86rem",
+                    fontWeight: 600,
+                    cursor: safePage === 1 ? "not-allowed" : "pointer",
+                    opacity: safePage === 1 ? 0.45 : 1,
+                  }}
+                >
+                  Sebelumnya
+                </button>
+
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                  (page) => {
+                    const isCurrent = page === safePage;
+                    return (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => handlePageChange(page)}
+                        aria-current={isCurrent ? "page" : undefined}
+                        style={{
+                          minWidth: "2.35rem",
+                          height: "2.35rem",
+                          padding: "0 0.65rem",
+                          borderRadius: "9999px",
+                          border: isCurrent
+                            ? "1px solid #043b3b"
+                            : "1px solid #e2e8f0",
+                          backgroundColor: isCurrent ? "#043b3b" : "#ffffff",
+                          color: isCurrent ? "#ffffff" : "#1e293b",
+                          fontSize: "0.86rem",
+                          fontWeight: isCurrent ? 700 : 500,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {page}
+                      </button>
+                    );
+                  }
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(safePage + 1)}
+                  disabled={safePage === totalPages}
+                  style={{
+                    padding: "0.55rem 1rem",
+                    borderRadius: "9999px",
+                    border: "1px solid #cbd5e1",
+                    backgroundColor: "#ffffff",
+                    color: "#0f172a",
+                    fontSize: "0.86rem",
+                    fontWeight: 600,
+                    cursor: safePage === totalPages ? "not-allowed" : "pointer",
+                    opacity: safePage === totalPages ? 0.45 : 1,
+                  }}
+                >
+                  Berikutnya
+                </button>
+              </nav>
+            )}
+          </>
         )}
       </section>
 
