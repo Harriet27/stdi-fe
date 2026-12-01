@@ -34,11 +34,9 @@ export function HeroCarousel({
   const isAdjustingScroll = useRef(false);
   const scrollEndTimer = useRef<number | null>(null);
 
-  // Triple the slides so users can scroll left or right seamlessly
   const extendedSlides =
     total > 1 ? [...slides, ...slides, ...slides] : slides ?? [];
 
-  // Position track on the middle copy on mount
   useEffect(() => {
     const track = trackRef.current;
     if (!track || total <= 1) return;
@@ -83,7 +81,6 @@ export function HeroCarousel({
       return;
     }
 
-    // Pick the nearest occurrence of normalized across the 3 copies
     const currentPos = track.scrollLeft / slideWidth;
     const candidates = [
       normalized,
@@ -136,7 +133,6 @@ export function HeroCarousel({
       setActiveIndex(logicalIndex);
     }
 
-    // Once user scrolling settles near the outer edges, silently recenter to the middle copy
     if (scrollEndTimer.current) {
       window.clearTimeout(scrollEndTimer.current);
     }

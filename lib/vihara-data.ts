@@ -398,26 +398,6 @@ export const sangha = [
   },
   {
     id: 14,
-    image: sanghaImg.fourteen,
-    level: "Thera",
-    upasampada: {
-      name: "Bhikkhu Subhācāro",
-      namePenahbisan: "Subhācāro",
-      tempatPenahbisan: "Wat Sommanat, Thailand",
-      tanggalPenahbisan: "30 Mar 2008",
-      nameUpajjhaya: "-",
-      nameKammavacacariya: "-"
-    },
-    pabajja: {
-      namePenahbisan: "-",
-      tempatPenahbisan: "Pusat Meditasi Vipassana Graha",
-      tanggalPenahbisan: "08 Jul 2006",
-      nameUpajjhaya: "-"
-    },
-    domisili: "Wisma Bhikkhu Jaya Wijaya - Temanggung"
-  },
-  {
-    id: 15,
     image: sanghaImg.fifteen,
     level: "Thera",
     upasampada: {
@@ -435,6 +415,26 @@ export const sangha = [
       nameUpajjhaya: "-"
     },
     domisili: "Buddhist Meditation Centre - Medan"
+  },
+  {
+    id: 15,
+    image: sanghaImg.fourteen,
+    level: "Thera",
+    upasampada: {
+      name: "Bhikkhu Subhācāro",
+      namePenahbisan: "Subhācāro",
+      tempatPenahbisan: "Wat Sommanat, Thailand",
+      tanggalPenahbisan: "30 Mar 2008",
+      nameUpajjhaya: "-",
+      nameKammavacacariya: "-"
+    },
+    pabajja: {
+      namePenahbisan: "-",
+      tempatPenahbisan: "Pusat Meditasi Vipassana Graha",
+      tanggalPenahbisan: "08 Jul 2006",
+      nameUpajjhaya: "-"
+    },
+    domisili: "Wisma Bhikkhu Jaya Wijaya - Temanggung"
   },
   {
     id: 16,
@@ -518,6 +518,26 @@ export const sangha = [
   },
   {
     id: 20,
+    image: sanghaImg.twentyThree,
+    level: "Thera",
+    upasampada: {
+      name: "Bhikkhu Ṭhānuttaro",
+      namePenahbisan: "Ṭhānuttaro",
+      tempatPenahbisan: "Wat Thepsirin Bangkok",
+      tanggalPenahbisan: "29 Jun 2013",
+      nameUpajjhaya: "Chaukun Phra Visutachan",
+      nameKammavacacariya: "Chaukun"
+    },
+    pabajja: {
+      namePenahbisan: "-",
+      tempatPenahbisan: "Wat Thepsirin Bangkok",
+      tanggalPenahbisan: "28 Jun 2013",
+      nameUpajjhaya: "-"
+    },
+    domisili: "Pusdiklat Buddha Belitung - Belitung"
+  },
+  {
+    id: 21,
     image: sanghaImg.twenty,
     level: "Thera",
     upasampada: {
@@ -537,7 +557,7 @@ export const sangha = [
     domisili: "Pusdiklat Sadar Indonesia - Serpong Utara"
   },
   {
-    id: 21,
+    id: 22,
     image: sanghaImg.twentyOne,
     level: "Thera",
     upasampada: {
@@ -557,7 +577,7 @@ export const sangha = [
     domisili: "Santi Sukha Arama - Bogor"
   },
   {
-    id: 22,
+    id: 23,
     image: sanghaImg.twentyTwo,
     level: "Thera",
     upasampada: {
@@ -575,26 +595,6 @@ export const sangha = [
       nameUpajjhaya: "-"
     },
     domisili: "Cetiya Panna Sikkha - Jakarta Barat"
-  },
-  {
-    id: 23,
-    image: sanghaImg.twentyThree,
-    level: "Thera",
-    upasampada: {
-      name: "Bhikkhu Ṭhānuttaro",
-      namePenahbisan: "Ṭhānuttaro",
-      tempatPenahbisan: "Wat Thepsirin Bangkok",
-      tanggalPenahbisan: "29 Jun 2013",
-      nameUpajjhaya: "Chaukun Phra Visutachan",
-      nameKammavacacariya: "Chaukun"
-    },
-    pabajja: {
-      namePenahbisan: "-",
-      tempatPenahbisan: "Wat Thepsirin Bangkok",
-      tanggalPenahbisan: "28 Jun 2013",
-      nameUpajjhaya: "-"
-    },
-    domisili: "Pusdiklat Buddha Belitung - Belitung"
   },
   {
     id: 24,
